@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Net Salary Calculator (Kenya 2025)</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 500px; margin: auto; }
+    h1 { color: #2c3e50; }
+    label, input, button { display: block; width: 100%; margin-bottom: 12px; }
+    button { padding: 10px; background: #2c3e50; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #34495e; }
+    pre { background: #f4f4f4; padding: 15px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Net Salary Calculator (Kenya 2025)</h1>
+
+  <label>
+    Basic Salary (KES):
+    <input type="number" id="basic" placeholder="e.g. 50000" />
+  </label>
+
+  <label>
+    Benefits (KES):
+    <input type="number" id="benefits" placeholder="e.g. 10000" />
+  </label>
+
+  <button id="calculate">Calculate Net Salary</button>
+  <pre id="output"></pre>
+
+  <script>
+    function calcPAYE(taxable) {
+      const bands = [
+        { limit: 24000, rate: 0.10 },
+        { limit: 32333, rate: 0.25 },
+        { limit: 500000, rate: 0.30 },
+        { limit: 800000, rate: 0.325 },
+        { limit: Infinity, rate: 0.35 }
+      ];
+      let tax = 0, remaining = taxable, lower = 0;
+      for (let band of bands) {
+        const upper = band.limit;
+        const amount = Math.max(0, Math.min(remaining, upper - lower));
+        if (amount <= 0) { lower = upper; continue; }
+        tax += amount * band.rate;
+        remaining -= amount;
+        lower = upper;
+        if (remaining <= 0) break;
+      }
+      return tax;
+    }
+
+    document.getElementById('calculate').onclick = () => {
+      const basic = parseFloat(document.getElementById('basic').value) || 0;
+      const benefits = parseFloat(document.getElementById('benefits').value) || 0;
+      const gross = basic + benefits;
+
+      // NSSF calculation
+      const tier1Base = Math.min(gross, 8000);
+      const tier2Base = Math.min(Math.max(gross - 8000, 0), 64000);
+      const nssfEmp = (tier1Base + tier2Base) * 0.06;
+      const nssf = parseFloat(nssfEmp.toFixed(2));
+
+      // SHIF calculation
+      const shifRaw = gross * 0.0275;
+      const shif = Math.max(shifRaw, 300);
+
+      // Taxable income
+      const taxable = gross - nssf;
+
+      // PAYE before and after relief
+      const payeGross = calcPAYE(taxable);
+      const payeNet = Math.max(payeGross - 2400, 0);
+
+      // Net salary
+      const net = gross - (nssf + shif + payeNet);
+
+      // Output
+      document.getElementById('output').textContent =
+`Gross Salary:           KES ${gross.toFixed(2)}
+NSSF Deduction:          KES ${nssf.toFixed(2)}
+SHIF Deduction:          KES ${shif.toFixed(2)}
+PAYE (before relief):    KES ${payeGross.toFixed(2)}
+Personal Relief:        -KES 2400.00
+PAYE (after relief):     KES ${payeNet.toFixed(2)}
+
+Net Salary:              KES ${net.toFixed(2)}`;
+    };
+  </script>
+</body>
+</html>
